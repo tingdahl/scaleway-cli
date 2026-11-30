@@ -1,6 +1,6 @@
 name: tingdahl-scw
 base: core24
-version: 2.67.0
+version: 2.68.0
 title: Scaleway CLI
 summary: Scaleway command-line interface
 description: |
@@ -68,7 +68,7 @@ parts:
       esac
 
       LDFLAGS="-s -w -extldflags -static"
-      LDFLAGS="$LDFLAGS -X main.Version=2.67.0"
+      LDFLAGS="$LDFLAGS -X main.Version=2.68.0"
       LDFLAGS="$LDFLAGS -X main.GitCommit=$(git rev-parse --short HEAD || echo unknown)"
       LDFLAGS="$LDFLAGS -X main.GitBranch=$(git symbolic-ref -q --short HEAD || echo HEAD)"
       LDFLAGS="$LDFLAGS -X main.BuildDate=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
