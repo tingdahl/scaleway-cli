@@ -1,0 +1,725 @@
+name: Snapcraft release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_run:
+    workflows:
+      - "Snapcraft PR check"
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Snap Store channel to release to (e.g. edge)"
+        required: false
+        default: "edge"
+        type: string
+      promote_to_stable:
+        description: "After uploading all architectures to edge, verify arm64 from the Snap Store and promote all architectures to stable"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: snapcraft-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      should_release: ${{ steps.resolve_direct.outputs.should_release || steps.resolve_workflow_run.outputs.should_release }}
+      ref: ${{ steps.resolve_direct.outputs.ref || steps.resolve_workflow_run.outputs.ref }}
+      channel: ${{ steps.resolve_direct.outputs.channel || steps.resolve_workflow_run.outputs.channel }}
+      started_at: ${{ steps.timestamp.outputs.started_at }}
+    steps:
+      - name: Record release start timestamp
+        id: timestamp
+        run: |
+          echo "started_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> "${GITHUB_OUTPUT}"
+
+      - name: Resolve release target (push / workflow_dispatch)
+        id: resolve_direct
+        if: github.event_name != 'workflow_run'
+        env:
+          INPUT_CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          channel="${INPUT_CHANNEL:-edge}"
+          echo "should_release=true" >> "${GITHUB_OUTPUT}"
+          echo "ref=${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "channel=${channel}" >> "${GITHUB_OUTPUT}"
+
+      - name: Resolve release target (workflow_run after auto-merge)
+        id: resolve_workflow_run
+        if: github.event_name == 'workflow_run'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const wf = context.payload.workflow_run;
+            if (!wf || wf.conclusion !== 'success' || wf.event !== 'pull_request') {
+              core.info(`Skipping: conclusion=${wf?.conclusion}, event=${wf?.event}`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const headBranch = wf.head_branch;
+            const headSha = wf.head_sha;
+
+            let prNumber = null;
+            if (headBranch) {
+              const prs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                head: `${owner}:${headBranch}`,
+                base: 'main',
+                state: 'all',
+                per_page: 100,
+              });
+              const matched = prs.find((p) => p.head?.sha === headSha) || prs[0];
+              if (matched) {
+                prNumber = matched.number;
+              }
+            }
+
+            if (!prNumber && headSha) {
+              const { data: commitPrs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: headSha,
+              });
+              const matched = commitPrs.find((p) => p.base?.ref === 'main');
+              if (matched) {
+                prNumber = matched.number;
+              }
+            }
+
+            if (!prNumber) {
+              core.info(`No matching PR targeting main found for branch=${headBranch}, sha=${headSha}`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            const queryPr = async () => {
+              const data = await github.graphql(
+                `query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      merged
+                      mergeCommit { oid }
+                      autoMergeRequest { enabledAt }
+                    }
+                  }
+                }`,
+                { owner, repo, number: prNumber }
+              );
+              return data.repository.pullRequest;
+            };
+
+            let pr = await queryPr();
+            if (!pr) {
+              core.info(`PR #${prNumber} not found via GraphQL`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            if (!pr.merged && !pr.autoMergeRequest) {
+              core.info(`PR #${prNumber} is neither merged nor queued for auto-merge`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            for (let attempt = 1; attempt <= 12 && !pr.merged; attempt++) {
+              core.info(`Waiting for PR #${prNumber} auto-merge to complete (attempt ${attempt}/12)...`);
+              await sleep(5000);
+              pr = await queryPr();
+              if (!pr) break;
+            }
+
+            if (!pr || !pr.merged || !pr.mergeCommit?.oid) {
+              core.info(`PR #${prNumber} did not complete merge in time`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            const mergeSha = pr.mergeCommit.oid;
+
+            // Give any push-triggered run a moment to register before checking for duplicates.
+            await sleep(5000);
+            const { data: runsData } = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'snapcraft_release.yml',
+              head_sha: mergeSha,
+              per_page: 20,
+            });
+
+            const duplicate = (runsData.workflow_runs || []).find(
+              (r) => r.id !== context.runId && (r.event === 'push' || r.conclusion === 'success')
+            );
+            if (duplicate) {
+              core.info(`Release already handled for ${mergeSha} by run ${duplicate.id} (event=${duplicate.event})`);
+              core.setOutput('should_release', 'false');
+              return;
+            }
+
+            core.info(`Releasing merged PR #${prNumber} at ${mergeSha} to edge`);
+            core.setOutput('should_release', 'true');
+            core.setOutput('ref', mergeSha);
+            core.setOutput('channel', 'edge');
+
+  release:
+    needs: [prepare]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64, armhf, ppc64el, riscv64, s390x]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Install snapcraft
+        run: |
+          sudo snap install snapcraft --classic
+
+      - name: Build snap package
+        id: pack
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          image_info="$(python3 - <<'PY'
+          import datetime
+          import json
+          import os
+
+          print(json.dumps({
+              "build-request-id": f"gh-{os.environ['GITHUB_RUN_NUMBER']}",
+              "build-request-timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "build_url": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+          }, separators=(",", ":")))
+          PY
+          )"
+          sudo SNAPCRAFT_BUILD_INFO=1 SNAPCRAFT_IMAGE_INFO="${image_info}" \
+            snapcraft pack --destructive-mode --build-for="${ARCH}"
+
+          shopt -s nullglob
+          snaps=(./*_"${ARCH}".snap)
+          if (( ${#snaps[@]} != 1 )); then
+            echo "Expected exactly 1 snap matching ./*_${ARCH}.snap, found ${#snaps[@]}" >&2
+            ls -la ./*.snap 2>/dev/null || true
+            exit 1
+          fi
+
+          snap_file="${snaps[0]}"
+          sudo chmod a+r "${snap_file}"
+          echo "Built snap: ${snap_file}"
+          echo "snap_file=${snap_file}" >> "${GITHUB_OUTPUT}"
+
+      - name: Verify embedded build manifest
+        env:
+          SNAP_FILE: ${{ steps.pack.outputs.snap_file }}
+        run: |
+          set -euo pipefail
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "${tmpdir}"' EXIT
+
+          unsquashfs -q -d "${tmpdir}/squashfs" "${SNAP_FILE}" snap/manifest.yaml
+          manifest="${tmpdir}/squashfs/snap/manifest.yaml"
+          if [[ ! -f "${manifest}" ]]; then
+            echo "Error: expected embedded manifest at snap/manifest.yaml in ${SNAP_FILE}" >&2
+            exit 1
+          fi
+
+          python3 - "${manifest}" <<'PY'
+          import os
+          import re
+          import sys
+
+          manifest_path = sys.argv[1]
+          image_info = {}
+          in_image_info = False
+
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              for raw_line in f:
+                  line = raw_line.rstrip("\r\n")
+                  if not line.strip() or line.lstrip().startswith("#"):
+                      continue
+                  if not line.startswith(" "):
+                      in_image_info = (line.strip() == "image-info:")
+                      continue
+                  if in_image_info:
+                      m = re.match(r"^\s+([A-Za-z0-9_-]+):\s*(.+?)\s*$", line)
+                      if m:
+                          image_info[m.group(1)] = m.group(2).strip("'\"")
+
+          print("Embedded image-info:", image_info)
+          if not image_info:
+              print("Error: image-info missing from snap/manifest.yaml", file=sys.stderr)
+              sys.exit(1)
+
+          expected_id = f"gh-{os.environ['GITHUB_RUN_NUMBER']}"
+          expected_url = (
+              f"{os.environ['GITHUB_SERVER_URL']}/"
+              f"{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          )
+          if image_info.get("build-request-id") != expected_id:
+              print(
+                  f"Error: build-request-id={image_info.get('build-request-id')!r}, expected {expected_id!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          if not image_info.get("build-request-timestamp"):
+              print("Error: build-request-timestamp missing from image-info", file=sys.stderr)
+              sys.exit(1)
+          if image_info.get("build_url") != expected_url:
+              print(
+                  f"Error: build_url={image_info.get('build_url')!r}, expected {expected_url!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
+
+      - name: Upload and release snap
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILE: ${{ steps.pack.outputs.snap_file }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${SNAPCRAFT_STORE_CREDENTIALS}" ]]; then
+            echo "Error: SNAPCRAFT_STORE_CREDENTIALS secret is not set." >&2
+            echo "Generate upload credentials with:" >&2
+            echo "  snapcraft export-login --snaps=tingdahl-scw --channels=edge --acls=package_access,package_push,package_release -" >&2
+            exit 1
+          fi
+
+          snapcraft upload --release="${CHANNEL}" "${SNAP_FILE}"
+
+          {
+            echo "#### Published to \`${CHANNEL}\` (\`${{ matrix.arch }}\`)"
+            echo ""
+            echo "Uploaded \`${SNAP_FILE}\` (build \`gh-${GITHUB_RUN_NUMBER}\`)."
+            echo ""
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Print snapcraft execution log on failure
+        if: failure()
+        run: |
+          set -euo pipefail
+
+          for log_dir in "$HOME/.local/state/snapcraft/log" "/root/.local/state/snapcraft/log"; do
+            latest_log="$(sudo ls -1t "${log_dir}"/snapcraft-*.log 2>/dev/null | head -n1 || true)"
+            if [[ -n "${latest_log}" ]]; then
+              echo "::group::Snapcraft execution log (${latest_log})"
+              sudo cat "${latest_log}"
+              echo "::endgroup::"
+            fi
+          done
+
+  verify-edge:
+    needs: [prepare, release]
+    if: needs.prepare.outputs.should_release == 'true' && needs.prepare.outputs.channel == 'edge' && needs.release.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.promote_to_stable != false)
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      snap_name: ${{ steps.wait_store.outputs.snap_name }}
+      target_version: ${{ steps.wait_store.outputs.target_version }}
+      revisions_to_release: ${{ steps.wait_store.outputs.revisions_to_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Wait for all architectures to be ready on Snap Store latest/edge
+        id: wait_store
+        env:
+          STARTED_AT: ${{ needs.prepare.outputs.started_at }}
+        run: |
+          set -euo pipefail
+          echo "Waiting 60s for Snap Store channel propagation..."
+          sleep 60
+
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import re
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+
+          def parse_iso(ts):
+              return datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
+          def parse_snapcraft_yaml(path):
+              snap_name = None
+              target_version = None
+              expected_arches = []
+              in_platforms = False
+
+              with open(path, "r", encoding="utf-8") as f:
+                  for raw_line in f:
+                      line = raw_line.rstrip("\r\n")
+                      stripped = line.strip()
+                      if not stripped or stripped.startswith("#"):
+                          continue
+                      clean = re.sub(r"\s+#.*$", "", line)
+                      indent = len(line) - len(line.lstrip(" "))
+
+                      if indent == 0:
+                          in_platforms = False
+
+                      if in_platforms:
+                          m = re.match(r"^  ([a-zA-Z0-9_-]+):\s*$", clean)
+                          if m:
+                              arch = m.group(1)
+                              if arch not in expected_arches:
+                                  expected_arches.append(arch)
+                          continue
+
+                      if re.match(r"^platforms:\s*$", clean):
+                          in_platforms = True
+                          continue
+
+                      name_m = re.match(r"^name:\s*(.+?)\s*$", clean)
+                      if name_m:
+                          snap_name = name_m.group(1).strip().strip("'\"")
+                          continue
+
+                      ver_m = re.match(r"^version:\s*(.+?)\s*$", clean)
+                      if ver_m:
+                          target_version = ver_m.group(1).strip().strip("'\"")
+                          continue
+
+              if not snap_name or not target_version or not expected_arches:
+                  print(
+                      f"Failed to parse snap metadata (name={snap_name!r}, "
+                      f"version={target_version!r}, arches={expected_arches!r})",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if "arm64" not in expected_arches:
+                  print(f"Expected arm64 in platforms ({expected_arches!r})", file=sys.stderr)
+                  sys.exit(1)
+
+              return snap_name, target_version, expected_arches
+
+
+          def fetch_snap_info(snap_name):
+              url = f"https://api.snapcraft.io/v2/snaps/info/{snap_name}"
+              req = urllib.request.Request(
+                  url,
+                  headers={
+                      "Snap-Device-Series": "16",
+                      "Accept": "application/json",
+                      "User-Agent": f"{snap_name}-release-workflow/1.0",
+                  },
+              )
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          return json.loads(resp.read().decode("utf-8"))
+                  except urllib.error.HTTPError as err:
+                      if err.code in (429, 500, 502, 503, 504) and attempt < 2:
+                          time.sleep(2 ** attempt)
+                          continue
+                      raise
+
+
+          def write_github_output(values):
+              output_path = os.environ.get("GITHUB_OUTPUT")
+              if not output_path:
+                  return
+              with open(output_path, "a", encoding="utf-8") as f:
+                  for key, val in values.items():
+                      f.write(f"{key}={val}\n")
+
+
+          def append_step_summary(lines):
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if not summary_path:
+                  return
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+
+
+          def main():
+              started_at_str = os.environ.get("STARTED_AT", "").strip()
+              if not started_at_str:
+                  print("STARTED_AT environment variable is required", file=sys.stderr)
+                  sys.exit(1)
+              cutoff = parse_iso(started_at_str) - datetime.timedelta(seconds=5)
+
+              snap_name, target_version, expected_arches = parse_snapcraft_yaml("snapcraft.yaml")
+              print(f"Checking Snap Store latest/edge for {snap_name} {target_version} (cutoff >= {cutoff.isoformat()})")
+
+              max_polls = 20
+              poll_interval = 15
+              edge_map = {}
+              stable_map = {}
+              not_ready = []
+
+              for poll in range(1, max_polls + 1):
+                  data = fetch_snap_info(snap_name)
+                  edge_map = {}
+                  stable_map = {}
+
+                  for entry in data.get("channel-map", []):
+                      ch = entry.get("channel", {})
+                      if ch.get("track") != "latest":
+                          continue
+                      risk = ch.get("risk")
+                      arch = ch.get("architecture")
+                      if not arch or risk not in ("edge", "stable"):
+                          continue
+                      record = {
+                          "version": str(entry.get("version", "")),
+                          "revision": int(entry["revision"]),
+                          "released_at": ch.get("released-at", ""),
+                      }
+                      if risk == "edge":
+                          edge_map[arch] = record
+                      else:
+                          stable_map[arch] = record
+
+                  not_ready = []
+                  for arch in expected_arches:
+                      edge = edge_map.get(arch)
+                      stable = stable_map.get(arch)
+                      if edge and stable and edge["revision"] < stable["revision"]:
+                          print(
+                              f"Refusing downgrade for {arch}: edge r{edge['revision']} < stable r{stable['revision']}",
+                              file=sys.stderr,
+                          )
+                          sys.exit(1)
+                      if not edge:
+                          not_ready.append(f"{arch}: missing from edge")
+                          continue
+                      if edge["version"] != target_version:
+                          not_ready.append(f"{arch}: version={edge['version']} (want {target_version})")
+                          continue
+                      if not edge["released_at"] or parse_iso(edge["released_at"]) < cutoff:
+                          not_ready.append(f"{arch}: released_at={edge['released_at']} < {cutoff.isoformat()}")
+                          continue
+
+                  if not not_ready:
+                      print(f"All {len(expected_arches)} architectures ready on latest/edge (poll {poll}/{max_polls}).")
+                      break
+
+                  print(f"[poll {poll}/{max_polls}] Waiting for: {', '.join(not_ready)}")
+                  if poll < max_polls:
+                      time.sleep(poll_interval)
+              else:
+                  print(
+                      f"Timed out waiting for all architectures on latest/edge: {', '.join(not_ready)}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+
+              print(f"{'arch':<10} | {'latest/edge':<20} | {'latest/stable':<20} | released_at")
+              print("-" * 80)
+              summary = [
+                  f"### Snap Store Readiness Check (`{snap_name}` `{target_version}`)",
+                  "",
+                  "| Arch | `latest/edge` | `latest/stable` | `released-at` |",
+                  "| --- | --- | --- | --- |",
+              ]
+              for arch in expected_arches:
+                  edge = edge_map[arch]
+                  stable = stable_map.get(arch)
+                  edge_str = f"{edge['version']} (r{edge['revision']})"
+                  stable_str = f"{stable['version']} (r{stable['revision']})" if stable else "-"
+                  print(f"{arch:<10} | {edge_str:<20} | {stable_str:<20} | {edge['released_at']}")
+                  summary.append(
+                      f"| `{arch}` | `{edge_str}` | `{stable_str}` | `{edge['released_at']}` |"
+                  )
+              summary.append("")
+              append_step_summary(summary)
+
+              write_github_output({
+                  "snap_name": snap_name,
+                  "target_version": target_version,
+                  "arm64_revision": str(edge_map["arm64"]["revision"]),
+                  "revisions_to_release": " ".join(
+                      f"{arch}:{edge_map[arch]['revision']}" for arch in expected_arches
+                  ),
+              })
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+      - name: Install snap from Snap Store (latest/edge) on arm64
+        env:
+          SNAP_NAME: ${{ steps.wait_store.outputs.snap_name }}
+          TARGET_VERSION: ${{ steps.wait_store.outputs.target_version }}
+          EXPECTED_ARM64_REVISION: ${{ steps.wait_store.outputs.arm64_revision }}
+        run: |
+          set -euo pipefail
+
+          arch="$(dpkg --print-architecture)"
+          if [[ "${arch}" != "arm64" ]]; then
+            echo "Expected arm64 runner, got ${arch}" >&2
+            exit 1
+          fi
+
+          sudo snap install "${SNAP_NAME}" --channel=latest/edge
+
+          for attempt in $(seq 1 8); do
+            read -r installed_version installed_revision < <(snap list "${SNAP_NAME}" | awk 'NR==2 { print $2, $3 }')
+            echo "Attempt ${attempt}/8: installed ${SNAP_NAME} version=${installed_version} revision=${installed_revision}"
+            if [[ "${installed_version}" == "${TARGET_VERSION}" && "${installed_revision}" == "${EXPECTED_ARM64_REVISION}" ]]; then
+              exit 0
+            fi
+            if (( attempt < 8 )); then
+              sleep 15
+              sudo snap refresh "${SNAP_NAME}" --channel=latest/edge || true
+            fi
+          done
+
+          echo "Error: installed ${SNAP_NAME} (${installed_version} r${installed_revision}) does not match expected ${TARGET_VERSION} r${EXPECTED_ARM64_REVISION}" >&2
+          exit 1
+
+      - name: Run scw smoke tests on arm64
+        env:
+          SNAP_NAME: ${{ steps.wait_store.outputs.snap_name }}
+          TARGET_VERSION: ${{ steps.wait_store.outputs.target_version }}
+        run: |
+          set -euo pipefail
+
+          CMD=""
+          for candidate in tingdahl-scw.scw scw /snap/bin/tingdahl-scw.scw /snap/bin/scw; do
+            if command -v "$candidate" >/dev/null 2>&1 || [ -x "$candidate" ]; then
+              CMD="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$CMD" ]; then
+            echo "Error: Could not locate installed snap binary" >&2
+            exit 1
+          fi
+
+          echo "Running smoke tests using binary: ${CMD}"
+
+          echo "=== Testing version ==="
+          version_output="$("${CMD}" version)"
+          echo "${version_output}"
+
+          reported_version="$(printf '%s\n' "${version_output}" | awk '/^Version[[:space:]]+/ { print $2 }')"
+          if [[ "${reported_version}" != "${TARGET_VERSION}" ]]; then
+            echo "Error: scw version reported '${reported_version}', expected '${TARGET_VERSION}'" >&2
+            exit 1
+          fi
+
+          reported_arch="$(printf '%s\n' "${version_output}" | awk '/^GoArch[[:space:]]+/ { print $2 }')"
+          if [[ "${reported_arch}" != "arm64" ]]; then
+            echo "Error: scw GoArch reported '${reported_arch}', expected 'arm64'" >&2
+            exit 1
+          fi
+
+          echo "=== Testing --help ==="
+          help_output="$("${CMD}" --help)"
+          if [[ -z "${help_output}" ]]; then
+            echo "Error: scw --help produced empty output" >&2
+            exit 1
+          fi
+          printf '%s\n' "${help_output}" | head -n 30
+
+          echo "=== Testing core24 runtime dependencies inside snap confinement ==="
+          snap run --shell tingdahl-scw.scw -c 'command -v ssh && ssh -V && test -s /etc/ssl/certs/ca-certificates.crt'
+
+          {
+            echo "#### Snap Store \`latest/edge\` Verification (\`arm64\`)"
+            echo ""
+            echo "Installed \`${SNAP_NAME}\` \`${TARGET_VERSION}\` (r\`${{ steps.wait_store.outputs.arm64_revision }}\`) from \`latest/edge\` and passed \`scw version\`, \`scw --help\`, and \`core24\` runtime checks."
+            echo ""
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  promote-stable:
+    needs: [prepare, release, verify-edge]
+    if: needs.prepare.outputs.should_release == 'true' && needs.prepare.outputs.channel == 'edge' && needs.release.result == 'success' && needs.verify-edge.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify Snap Store promotion credentials
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STABLE_CREDENTIALS || secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${SNAPCRAFT_STORE_CREDENTIALS}" ]]; then
+            echo "Error: neither SNAPCRAFT_STABLE_CREDENTIALS nor SNAPCRAFT_STORE_CREDENTIALS is set." >&2
+            echo "Generate promotion credentials with:" >&2
+            echo "  snapcraft export-login --snaps=tingdahl-scw --channels=stable --acls=package_access,package_release -" >&2
+            exit 1
+          fi
+
+      - name: Install snapcraft
+        run: |
+          sudo snap install snapcraft --classic
+
+      - name: Promote all verified architectures to stable
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STABLE_CREDENTIALS || secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_NAME: ${{ needs.verify-edge.outputs.snap_name }}
+          REVISIONS_TO_RELEASE: ${{ needs.verify-edge.outputs.revisions_to_release }}
+        run: |
+          set -euo pipefail
+
+          for pair in ${REVISIONS_TO_RELEASE}; do
+            arch="${pair%%:*}"
+            rev="${pair##*:}"
+            echo "Promoting ${SNAP_NAME} revision ${rev} (${arch}) to stable..."
+            snapcraft release "${SNAP_NAME}" "${rev}" stable
+          done
+
+      - name: Report final Snap Store status
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STABLE_CREDENTIALS || secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_NAME: ${{ needs.verify-edge.outputs.snap_name }}
+        run: |
+          set -euo pipefail
+
+          status_output="$(snapcraft status "${SNAP_NAME}")"
+          echo "${status_output}"
+
+          {
+            echo "#### Final Snap Store Status"
+            echo ""
+            echo '```text'
+            echo "${status_output}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Print snapcraft execution log on failure
+        if: failure()
+        run: |
+          set -euo pipefail
+
+          for log_dir in "$HOME/.local/state/snapcraft/log" "/root/.local/state/snapcraft/log"; do
+            latest_log="$(sudo ls -1t "${log_dir}"/snapcraft-*.log 2>/dev/null | head -n1 || true)"
+            if [[ -n "${latest_log}" ]]; then
+              echo "::group::Snapcraft execution log (${latest_log})"
+              sudo cat "${latest_log}"
+              echo "::endgroup::"
+            fi
+          done

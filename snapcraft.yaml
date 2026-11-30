@@ -20,19 +20,19 @@ platforms:
     build-on: [amd64]
     build-for: [amd64]
   arm64:
-    build-on: [arm64]
+    build-on: [amd64]
     build-for: [arm64]
   armhf:
-    build-on: [armhf]
+    build-on: [amd64]
     build-for: [armhf]
   ppc64el:
-    build-on: [ppc64el]
+    build-on: [amd64]
     build-for: [ppc64el]
   riscv64:
-    build-on: [riscv64]
+    build-on: [amd64]
     build-for: [riscv64]
   s390x:
-    build-on: [s390x]
+    build-on: [amd64]
     build-for: [s390x]
 
 parts:
@@ -40,19 +40,33 @@ parts:
     plugin: nil
     source: .
     build-snaps:
-      - go/1.26/stable
+      - go/1.27/stable
     build-packages:
       - git
-    stage-packages:
-      - bash
-      - ca-certificates
-      - openssh-client
     override-build: |
       set -eux
 
       cd "$CRAFT_PART_SRC"
 
       export CGO_ENABLED=0
+      export GOOS=linux
+      case "$CRAFT_ARCH_BUILD_FOR" in
+        armhf)
+          export GOARCH=arm
+          export GOARM=7
+          ;;
+        ppc64el)
+          export GOARCH=ppc64le
+          ;;
+        amd64|arm64|s390x|riscv64)
+          export GOARCH="$CRAFT_ARCH_BUILD_FOR"
+          ;;
+        *)
+          echo "Unsupported architecture: $CRAFT_ARCH_BUILD_FOR" >&2
+          exit 1
+          ;;
+      esac
+
       LDFLAGS="-s -w -extldflags -static"
       LDFLAGS="$LDFLAGS -X main.Version=2.67.0"
       LDFLAGS="$LDFLAGS -X main.GitCommit=$(git rev-parse --short HEAD || echo unknown)"
