@@ -201,20 +201,43 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "${ARCH}" != "amd64" ]]; then
-            # Restrict Ubuntu main archive to amd64 (for build-packages) and add
-            # Ubuntu Ports for the target architecture (for openssh-client), while
-            # removing runner third-party repos that do not publish non-amd64 indexes.
-            sudo rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
-
-            sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
-          Types: deb
-          URIs: http://archive.ubuntu.com/ubuntu/
-          Suites: noble noble-updates noble-security
-          Components: main universe
-          Architectures: amd64
-          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          sudo tee /etc/apt/apt.conf.d/99ci-network >/dev/null <<'EOF'
+          Acquire::ForceIPv4 "true";
+          Acquire::Retries "5";
           EOF
+
+          if [[ "${ARCH}" != "amd64" ]]; then
+            # Keep the runner's native Ubuntu mirror (e.g. azure.archive.ubuntu.com)
+            # pinned to amd64, drop third-party repos without non-amd64 indexes,
+            # and add Ubuntu Ports for the target architecture (for openssh-client).
+            sudo rm -f /etc/apt/sources.list
+            sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu.sources' -delete
+
+            sudo python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("/etc/apt/sources.list.d/ubuntu.sources")
+          if p.exists():
+              text = p.read_text(encoding="utf-8")
+              stanzas = [s for s in re.split(r"\n\s*\n", text.strip()) if s.strip()]
+              updated = []
+              for stanza in stanzas:
+                  lines = [l for l in stanza.splitlines() if not l.startswith("Architectures:")]
+                  lines.append("Architectures: amd64")
+                  updated.append("\n".join(lines))
+              p.write_text("\n\n".join(updated) + "\n", encoding="utf-8")
+          else:
+              p.write_text(
+                  "Types: deb\n"
+                  "URIs: http://azure.archive.ubuntu.com/ubuntu/\n"
+                  "Suites: noble noble-updates noble-security\n"
+                  "Components: main universe\n"
+                  "Architectures: amd64\n"
+                  "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n",
+                  encoding="utf-8",
+              )
+          PY
 
             sudo tee /etc/apt/sources.list.d/ubuntu-ports.sources >/dev/null <<EOF
           Types: deb
@@ -228,7 +251,14 @@ jobs:
             sudo dpkg --add-architecture "${ARCH}"
           fi
 
-          sudo apt-get update
+          for attempt in 1 2 3; do
+            if sudo apt-get update; then
+              exit 0
+            fi
+            echo "apt-get update failed (attempt ${attempt}/3); retrying in 10s..." >&2
+            sleep 10
+          done
+          exit 1
 
       - name: Build snap package
         id: pack
