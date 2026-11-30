@@ -43,6 +43,8 @@ parts:
       - go/1.27/stable
     build-packages:
       - git
+    stage-packages:
+      - openssh-client
     override-build: |
       set -eux
 

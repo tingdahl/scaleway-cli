@@ -7,8 +7,6 @@ on:
         description: "Optional upstream tag (e.g. v2.58.3). If omitted, use latest upstream release tag."
         required: false
         type: string
-  schedule:
-    - cron: "17 3 * * *"
 
 permissions:
   contents: write

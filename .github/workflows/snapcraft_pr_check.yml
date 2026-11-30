@@ -29,6 +29,39 @@ jobs:
         run: |
           sudo snap install snapcraft --classic
 
+      - name: Configure APT for cross-architecture stage packages
+        if: matrix.arch != 'amd64'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+
+          # Restrict Ubuntu main archive to amd64 (for build-packages) and add
+          # Ubuntu Ports for the target architecture (for stage-packages), while
+          # removing runner third-party repos that do not publish non-amd64 indexes.
+          sudo rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
+
+          sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: noble noble-updates noble-security
+          Components: main universe
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+
+          sudo tee /etc/apt/sources.list.d/ubuntu-ports.sources >/dev/null <<EOF
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-security
+          Components: main universe
+          Architectures: ${ARCH}
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+
+          sudo dpkg --add-architecture "${ARCH}"
+          sudo apt-get update
+
       - name: Build snap package
         id: pack
         env:
@@ -67,17 +100,45 @@ jobs:
       - name: Verify embedded build manifest
         env:
           SNAP_FILE: ${{ steps.pack.outputs.snap_file }}
+          ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
           tmpdir="$(mktemp -d)"
           trap 'rm -rf "${tmpdir}"' EXIT
 
-          unsquashfs -q -d "${tmpdir}/squashfs" "${SNAP_FILE}" snap/manifest.yaml
+          unsquashfs -q -d "${tmpdir}/squashfs" "${SNAP_FILE}" snap/manifest.yaml bin/scw usr/bin/ssh
           manifest="${tmpdir}/squashfs/snap/manifest.yaml"
           if [[ ! -f "${manifest}" ]]; then
             echo "Error: expected embedded manifest at snap/manifest.yaml in ${SNAP_FILE}" >&2
             exit 1
           fi
+
+          case "${ARCH}" in
+            amd64)   expected_file_substr="x86-64" ;;
+            arm64)   expected_file_substr="ARM aarch64" ;;
+            armhf)   expected_file_substr="ARM, EABI5" ;;
+            ppc64el) expected_file_substr="64-bit PowerPC" ;;
+            riscv64) expected_file_substr="UCB RISC-V" ;;
+            s390x)   expected_file_substr="IBM S/390" ;;
+            *)
+              echo "Unsupported architecture: ${ARCH}" >&2
+              exit 1
+              ;;
+          esac
+
+          for rel_bin in bin/scw usr/bin/ssh; do
+            bin_path="${tmpdir}/squashfs/${rel_bin}"
+            if [[ ! -f "${bin_path}" ]]; then
+              echo "Error: expected ${rel_bin} inside ${SNAP_FILE}" >&2
+              exit 1
+            fi
+            file_info="$(file "${bin_path}")"
+            echo "${rel_bin}: ${file_info}"
+            if [[ "${file_info}" != *"${expected_file_substr}"* ]]; then
+              echo "Error: ${rel_bin} architecture mismatch for ${ARCH} (expected '${expected_file_substr}')" >&2
+              exit 1
+            fi
+          done
 
           python3 - "${manifest}" <<'PY'
           import os
@@ -181,7 +242,7 @@ jobs:
           printf '%s\n' "${help_output}" | head -n 30
 
           echo "=== Testing core24 runtime dependencies inside snap confinement ==="
-          snap run --shell tingdahl-scw.scw -c 'command -v ssh && ssh -V && test -s /etc/ssl/certs/ca-certificates.crt'
+          snap run --shell tingdahl-scw.scw -c 'ssh_path="$(command -v ssh)" && echo "ssh=${ssh_path}" && [[ "${ssh_path}" == "${SNAP}"/* ]] && ssh -V && test -s /etc/ssl/certs/ca-certificates.crt'
 
       - name: Print snapcraft execution log on failure
         if: failure()
