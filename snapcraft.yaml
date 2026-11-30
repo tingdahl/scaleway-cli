@@ -43,8 +43,6 @@ parts:
       - go/1.27/stable
     build-packages:
       - git
-    stage-packages:
-      - openssh-client
     override-build: |
       set -eux
 
@@ -76,6 +74,13 @@ parts:
       LDFLAGS="$LDFLAGS -X main.BuildDate=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
       go build -trimpath -ldflags "$LDFLAGS" -o "$CRAFT_PART_INSTALL/bin/scw" ./cmd/scw
+
+      deb_dir="$(mktemp -d)"
+      chmod 755 "$deb_dir"
+      (cd "$deb_dir" && apt-get download "openssh-client:${CRAFT_ARCH_BUILD_FOR}")
+      dpkg-deb -x "$deb_dir"/openssh-client_*.deb "$CRAFT_PART_INSTALL"
+      rm -rf "$deb_dir"
+      chmod -R a-s "$CRAFT_PART_INSTALL"
 
 apps:
   scw:

@@ -195,19 +195,19 @@ jobs:
         run: |
           sudo snap install snapcraft --classic
 
-      - name: Configure APT for cross-architecture stage packages
-        if: matrix.arch != 'amd64'
+      - name: Configure APT for target architecture
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
 
-          # Restrict Ubuntu main archive to amd64 (for build-packages) and add
-          # Ubuntu Ports for the target architecture (for stage-packages), while
-          # removing runner third-party repos that do not publish non-amd64 indexes.
-          sudo rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
+          if [[ "${ARCH}" != "amd64" ]]; then
+            # Restrict Ubuntu main archive to amd64 (for build-packages) and add
+            # Ubuntu Ports for the target architecture (for openssh-client), while
+            # removing runner third-party repos that do not publish non-amd64 indexes.
+            sudo rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
 
-          sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
+            sudo tee /etc/apt/sources.list.d/ubuntu.sources >/dev/null <<'EOF'
           Types: deb
           URIs: http://archive.ubuntu.com/ubuntu/
           Suites: noble noble-updates noble-security
@@ -216,7 +216,7 @@ jobs:
           Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
           EOF
 
-          sudo tee /etc/apt/sources.list.d/ubuntu-ports.sources >/dev/null <<EOF
+            sudo tee /etc/apt/sources.list.d/ubuntu-ports.sources >/dev/null <<EOF
           Types: deb
           URIs: http://ports.ubuntu.com/ubuntu-ports/
           Suites: noble noble-updates noble-security
@@ -225,7 +225,9 @@ jobs:
           Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
           EOF
 
-          sudo dpkg --add-architecture "${ARCH}"
+            sudo dpkg --add-architecture "${ARCH}"
+          fi
+
           sudo apt-get update
 
       - name: Build snap package
