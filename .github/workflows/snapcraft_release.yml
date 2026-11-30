@@ -224,7 +224,8 @@ jobs:
               updated = []
               for stanza in stanzas:
                   lines = [l for l in stanza.splitlines() if not l.startswith("Architectures:")]
-                  lines.append("Architectures: amd64")
+                  if any(l.startswith("Types:") for l in lines):
+                      lines.append("Architectures: amd64")
                   updated.append("\n".join(lines))
               p.write_text("\n\n".join(updated) + "\n", encoding="utf-8")
           else:
