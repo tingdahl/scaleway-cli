@@ -20,22 +20,23 @@ scw edge-services backend-stage create [arg=value ...]
 
 **Arguments:**
 
-| Name                                       | Description                                                                                                               | Argument Specifications |
-|--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|-------------------------|
-| scaleway-s3.bucket-name                    | Name of the Bucket                                                                                                        |                         |
-| scaleway-s3.bucket-region                  | Region of the Bucket                                                                                                      |                         |
-| scaleway-s3.is-website                     | Defines whether the bucket website feature is enabled                                                                     |                         |
-| scaleway-lb.lbs.{index}.id                 | ID of the Load Balancer                                                                                                   |                         |
-| scaleway-lb.lbs.{index}.zone               | Zone of the Load Balancer                                                                                                 |                         |
-| scaleway-lb.lbs.{index}.frontend-id        | ID of the frontend linked to the Load Balancer                                                                            |                         |
-| scaleway-lb.lbs.{index}.is-ssl             | Defines whether the Load Balancer's frontend handles SSL connections                                                      |                         |
-| scaleway-lb.lbs.{index}.domain-name        | Fully Qualified Domain Name (in the format subdomain.example.com) to use in HTTP requests sent towards your Load Balancer |                         |
-| scaleway-lb.lbs.{index}.has-websocket      | Defines whether to forward websocket requests to the load balancer                                                        |                         |
-| pipeline-id                                | Pipeline ID the Backend stage belongs to                                                                                  | Required                |
-| scaleway-serverless-container.region       |                                                                                                                           |                         |
-| scaleway-serverless-container.container-id |                                                                                                                           |                         |
-| scaleway-serverless-function.region        |                                                                                                                           |                         |
-| scaleway-serverless-function.function-id   |                                                                                                                           |                         |
+| Name                                       | Description                                                                                                                                                                                                                                                          | Argument Specifications                      |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
+| scaleway-s3.bucket-name                    | Name of the Bucket                                                                                                                                                                                                                                                   |                                              |
+| scaleway-s3.bucket-region                  | Region of the Bucket                                                                                                                                                                                                                                                 |                                              |
+| scaleway-s3.is-website                     | Defines whether the bucket website feature is enabled                                                                                                                                                                                                                |                                              |
+| scaleway-lb.lbs.{index}.id                 | ID of the Load Balancer                                                                                                                                                                                                                                              |                                              |
+| scaleway-lb.lbs.{index}.zone               | Zone of the Load Balancer                                                                                                                                                                                                                                            |                                              |
+| scaleway-lb.lbs.{index}.frontend-id        | ID of the frontend linked to the Load Balancer                                                                                                                                                                                                                       |                                              |
+| scaleway-lb.lbs.{index}.is-ssl             | Defines whether the Load Balancer's frontend handles SSL connections                                                                                                                                                                                                 |                                              |
+| scaleway-lb.lbs.{index}.domain-name        | Fully Qualified Domain Name (in the format subdomain.example.com) to use in HTTP requests sent towards your Load Balancer                                                                                                                                            |                                              |
+| scaleway-lb.lbs.{index}.has-websocket      | Defines whether to forward websocket requests to the load balancer                                                                                                                                                                                                   |                                              |
+| scaleway-lb.health-check-mode              | Health check mode used to probe the Load Balancer to determine whether it is reachable (`tcp` or `http`). By default (`tcp`), health checks establish a TCP connection to the Load Balancer. In `http` mode, health checks send an HTTP request to the Load Balancer | One of: `unknown_healthcheck`, `tcp`, `http` |
+| pipeline-id                                | Pipeline ID the Backend stage belongs to                                                                                                                                                                                                                             | Required                                     |
+| scaleway-serverless-container.region       |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-container.container-id |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-function.region        |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-function.function-id   |                                                                                                                                                                                                                                                                      |                                              |
 
 
 
@@ -113,23 +114,24 @@ scw edge-services backend-stage update <backend-stage-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name                                       | Description                                                                                                               | Argument Specifications |
-|--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|-------------------------|
-| backend-stage-id                           | ID of the backend stage to update                                                                                         | Required                |
-| scaleway-s3.bucket-name                    | Name of the Bucket                                                                                                        |                         |
-| scaleway-s3.bucket-region                  | Region of the Bucket                                                                                                      |                         |
-| scaleway-s3.is-website                     | Defines whether the bucket website feature is enabled                                                                     |                         |
-| scaleway-lb.lbs.{index}.id                 | ID of the Load Balancer                                                                                                   |                         |
-| scaleway-lb.lbs.{index}.zone               | Zone of the Load Balancer                                                                                                 |                         |
-| scaleway-lb.lbs.{index}.frontend-id        | ID of the frontend linked to the Load Balancer                                                                            |                         |
-| scaleway-lb.lbs.{index}.is-ssl             | Defines whether the Load Balancer's frontend handles SSL connections                                                      |                         |
-| scaleway-lb.lbs.{index}.domain-name        | Fully Qualified Domain Name (in the format subdomain.example.com) to use in HTTP requests sent towards your Load Balancer |                         |
-| scaleway-lb.lbs.{index}.has-websocket      | Defines whether to forward websocket requests to the load balancer                                                        |                         |
-| scaleway-serverless-container.region       |                                                                                                                           |                         |
-| scaleway-serverless-container.container-id |                                                                                                                           |                         |
-| scaleway-serverless-function.region        |                                                                                                                           |                         |
-| scaleway-serverless-function.function-id   |                                                                                                                           |                         |
-| pipeline-id                                | Pipeline ID the Backend stage belongs to                                                                                  |                         |
+| Name                                       | Description                                                                                                                                                                                                                                                          | Argument Specifications                      |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
+| backend-stage-id                           | ID of the backend stage to update                                                                                                                                                                                                                                    | Required                                     |
+| scaleway-s3.bucket-name                    | Name of the Bucket                                                                                                                                                                                                                                                   |                                              |
+| scaleway-s3.bucket-region                  | Region of the Bucket                                                                                                                                                                                                                                                 |                                              |
+| scaleway-s3.is-website                     | Defines whether the bucket website feature is enabled                                                                                                                                                                                                                |                                              |
+| scaleway-lb.lbs.{index}.id                 | ID of the Load Balancer                                                                                                                                                                                                                                              |                                              |
+| scaleway-lb.lbs.{index}.zone               | Zone of the Load Balancer                                                                                                                                                                                                                                            |                                              |
+| scaleway-lb.lbs.{index}.frontend-id        | ID of the frontend linked to the Load Balancer                                                                                                                                                                                                                       |                                              |
+| scaleway-lb.lbs.{index}.is-ssl             | Defines whether the Load Balancer's frontend handles SSL connections                                                                                                                                                                                                 |                                              |
+| scaleway-lb.lbs.{index}.domain-name        | Fully Qualified Domain Name (in the format subdomain.example.com) to use in HTTP requests sent towards your Load Balancer                                                                                                                                            |                                              |
+| scaleway-lb.lbs.{index}.has-websocket      | Defines whether to forward websocket requests to the load balancer                                                                                                                                                                                                   |                                              |
+| scaleway-lb.health-check-mode              | Health check mode used to probe the Load Balancer to determine whether it is reachable (`tcp` or `http`). By default (`tcp`), health checks establish a TCP connection to the Load Balancer. In `http` mode, health checks send an HTTP request to the Load Balancer | One of: `unknown_healthcheck`, `tcp`, `http` |
+| scaleway-serverless-container.region       |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-container.container-id |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-function.region        |                                                                                                                                                                                                                                                                      |                                              |
+| scaleway-serverless-function.function-id   |                                                                                                                                                                                                                                                                      |                                              |
+| pipeline-id                                | Pipeline ID the Backend stage belongs to                                                                                                                                                                                                                             |                                              |
 
 
 
@@ -262,14 +264,14 @@ scw edge-services dns-stage create [arg=value ...]
 
 **Arguments:**
 
-| Name             | Description                                                                                                | Argument Specifications |
-|------------------|------------------------------------------------------------------------------------------------------------|-------------------------|
-| fqdns.{index}    | Custom Fully Qualified Domain Name to be configured (only 1 FQDN can be setup for now)                     |                         |
-| tls-stage-id     | TLS stage ID the DNS stage will be linked to                                                               |                         |
-| cache-stage-id   | Cache stage ID the DNS stage will be linked to                                                             |                         |
-| backend-stage-id | Backend stage ID the DNS stage will be linked to                                                           |                         |
-| pipeline-id      | Pipeline ID the DNS stage belongs to                                                                       | Required                |
-| wildcard-domain  | Support of wildcard (subdomains) for the given domain (a wildcard certificate is required to make it work) |                         |
+| Name             | Description                                                                                                                                       | Argument Specifications |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
+| fqdns.{index}    | Custom Fully Qualified Domain Name to be configured (only 1 FQDN can be setup for now)                                                            |                         |
+| tls-stage-id     | TLS stage ID the DNS stage will be linked to                                                                                                      |                         |
+| cache-stage-id   | Cache stage ID the DNS stage will be linked to                                                                                                    |                         |
+| backend-stage-id | Backend stage ID the DNS stage will be linked to                                                                                                  |                         |
+| pipeline-id      | Pipeline ID the DNS stage belongs to                                                                                                              | Required                |
+| wildcard-domain  | Support of wildcard (subdomains) for the given domain (a wildcard certificate is required to make it work). Requires a Professional plan or above |                         |
 
 
 
@@ -345,14 +347,14 @@ scw edge-services dns-stage update <dns-stage-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name             | Description                                                                                                | Argument Specifications |
-|------------------|------------------------------------------------------------------------------------------------------------|-------------------------|
-| dns-stage-id     | ID of the DNS stage to update                                                                              | Required                |
-| fqdns.{index}    | Custom Fully Qualified Domain Name to be configured (only 1 FQDN can be setup for now)                     |                         |
-| tls-stage-id     | TLS stage ID the DNS stage will be linked to                                                               |                         |
-| cache-stage-id   | Cache stage ID the DNS stage will be linked to                                                             |                         |
-| backend-stage-id | Backend stage ID the DNS stage will be linked to                                                           |                         |
-| wildcard-domain  | Support of wildcard (subdomains) for the given domain (a wildcard certificate is required to make it work) |                         |
+| Name             | Description                                                                                                                                       | Argument Specifications |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
+| dns-stage-id     | ID of the DNS stage to update                                                                                                                     | Required                |
+| fqdns.{index}    | Custom Fully Qualified Domain Name to be configured (only 1 FQDN can be setup for now)                                                            |                         |
+| tls-stage-id     | TLS stage ID the DNS stage will be linked to                                                                                                      |                         |
+| cache-stage-id   | Cache stage ID the DNS stage will be linked to                                                                                                    |                         |
+| backend-stage-id | Backend stage ID the DNS stage will be linked to                                                                                                  |                         |
+| wildcard-domain  | Support of wildcard (subdomains) for the given domain (a wildcard certificate is required to make it work). Requires a Professional plan or above |                         |
 
 
 
