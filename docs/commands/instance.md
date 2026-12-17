@@ -527,7 +527,7 @@ scw instance placement-group create [arg=value ...]
 |--------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | project-id   | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
 | name         | Name of the placement group                                              | Default: `<generated>`                                                                                                                                                          |
-| policy-type  | Policy type of the placement group                                       | Default: `max_availability`<br />One of: `unknown_policy_type`, `low_latency`, `max_availability`, `max_availability_enforced`                                                  |
+| policy-type  | Policy type of the placement group                                       | Default: `max_availability`<br />One of: `unknown_policy_type`, `low_latency`, `max_availability`                                                                               |
 | tags.{index} | Tags of the placement group                                              |                                                                                                                                                                                 |
 | zone         | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
@@ -759,7 +759,7 @@ scw instance placement-group update <placement-group-id ...> [arg=value ...]
 |--------------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | placement-group-id | UUID of the placement group                                             | Required                                                                                                                                                                        |
 | name               | Name of the placement group                                             |                                                                                                                                                                                 |
-| policy-type        | Policy type of the placement group                                      | One of: `unknown_policy_type`, `low_latency`, `max_availability`, `max_availability_enforced`                                                                                   |
+| policy-type        | Policy type of the placement group                                      | One of: `unknown_policy_type`, `low_latency`, `max_availability`                                                                                                                |
 | tags.{index}       | Tags of the placement group                                             |                                                                                                                                                                                 |
 | zone               | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
@@ -1418,7 +1418,7 @@ Update the properties of a rule from a specified security group.
 **Usage:**
 
 ```shell
-scw instance security-group update-rule [arg=value ...]
+scw instance security-group update-rule <security-group-rule-id ...> [arg=value ...]
 ```
 
 
@@ -1652,26 +1652,26 @@ scw instance server create [arg=value ...]
 
 **Arguments:**
 
-| Name                                 | Description                                                                                                                                                                                                 | Argument Specifications                                                                                                                                 |
-|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| image                                | Image ID or label of the server                                                                                                                                                                             | Required<br />Default: `ubuntu_jammy`                                                                                                                   |
-| type                                 | Server commercial type (help: https://www.scaleway.com/en/docs/compute/instances/reference-content/choosing-instance-type/)                                                                                 | Required                                                                                                                                                |
-| name                                 | Server name                                                                                                                                                                                                 | Default: `<generated>`                                                                                                                                  |
-| root-volume                          | Local root volume of the server                                                                                                                                                                             |                                                                                                                                                         |
-| additional-volumes.{index}           | Additional local and block volumes attached to your server                                                                                                                                                  |                                                                                                                                                         |
-| ip                                   | Either an IP, an IP ID, ('new', 'ipv4', 'ipv6' or 'both') to create new IPs, 'dynamic' to use a dynamic IP or 'none' for no public IP (new \| ipv4 \| ipv6 \| both \| dynamic \| none \| <id> \| <address>) | Default: `new`                                                                                                                                          |
-| dynamic-ip-required                  | Define if a dynamic IPv4 is required for the Instance. If server has no IPv4, a dynamic one will be allocated.                                                                                              | Default: `true`                                                                                                                                         |
-| tags.{index}                         | Server tags                                                                                                                                                                                                 |                                                                                                                                                         |
-| ipv6                                 | Enable IPv6, to be used with routed-ip-enabled=false                                                                                                                                                        |                                                                                                                                                         |
-| stopped                              | Do not start server after its creation                                                                                                                                                                      |                                                                                                                                                         |
-| security-group-id                    | The security group ID used for this server                                                                                                                                                                  |                                                                                                                                                         |
-| placement-group-id                   | The placement group ID in which the server has to be created                                                                                                                                                |                                                                                                                                                         |
-| cloud-init                           | The cloud-init script to use                                                                                                                                                                                |                                                                                                                                                         |
-| boot-type                            | The boot type to use, if empty the local boot will be used. Will be overwritten to bootscript if bootscript-id is set.                                                                                      | Default: `local`<br />One of: `local`, `bootscript`, `rescue`                                                                                           |
-| admin-password-encryption-ssh-key-id | ID of the IAM SSH Key used to encrypt generated admin password. Required when creating a windows server.                                                                                                    |                                                                                                                                                         |
-| project-id                           | Project ID to use. If none is passed the default project ID will be used                                                                                                                                    |                                                                                                                                                         |
-| zone                                 | Zone to target. If none is passed will use default zone from the config                                                                                                                                     | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
-| organization-id                      | Organization ID to use. If none is passed the default organization ID will be used                                                                                                                          |                                                                                                                                                         |
+| Name                                 | Description                                                                                                                                                                                                     | Argument Specifications                                                                                                                                 |
+|--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| image                                | Image ID or label of the server                                                                                                                                                                                 | Required<br />Default: `ubuntu_jammy`                                                                                                                   |
+| type                                 | Server commercial type (help: https://www.scaleway.com/en/docs/compute/instances/reference-content/choosing-instance-type/)                                                                                     | Required                                                                                                                                                |
+| name                                 | Server name                                                                                                                                                                                                     | Default: `<generated>`                                                                                                                                  |
+| root-volume                          | Local root volume of the server                                                                                                                                                                                 |                                                                                                                                                         |
+| additional-volumes.{index}           | Additional local and block volumes attached to your server                                                                                                                                                      |                                                                                                                                                         |
+| ip                                   | Either an IP, an IP ID, ('new', 'ipv4', 'ipv6' or 'both') to create new IPs, 'dynamic' to use a dynamic IP or 'none' for no public IP (new \| ipv4 \| ipv6 \| both \| dynamic \| none \| `<id>` \| `<address>`) | Default: `new`                                                                                                                                          |
+| dynamic-ip-required                  | Define if a dynamic IPv4 is required for the Instance. If server has no IPv4, a dynamic one will be allocated.                                                                                                  | Default: `true`                                                                                                                                         |
+| tags.{index}                         | Server tags                                                                                                                                                                                                     |                                                                                                                                                         |
+| ipv6                                 | Enable IPv6, to be used with routed-ip-enabled=false                                                                                                                                                            |                                                                                                                                                         |
+| stopped                              | Do not start server after its creation                                                                                                                                                                          |                                                                                                                                                         |
+| security-group-id                    | The security group ID used for this server                                                                                                                                                                      |                                                                                                                                                         |
+| placement-group-id                   | The placement group ID in which the server has to be created                                                                                                                                                    |                                                                                                                                                         |
+| cloud-init                           | The cloud-init script to use                                                                                                                                                                                    |                                                                                                                                                         |
+| boot-type                            | The boot type to use, if empty the local boot will be used. Will be overwritten to bootscript if bootscript-id is set.                                                                                          | Default: `local`<br />One of: `local`, `bootscript`, `rescue`                                                                                           |
+| admin-password-encryption-ssh-key-id | ID of the IAM SSH Key used to encrypt generated admin password. Required when creating a windows server.                                                                                                        |                                                                                                                                                         |
+| project-id                           | Project ID to use. If none is passed the default project ID will be used                                                                                                                                        |                                                                                                                                                         |
+| zone                                 | Zone to target. If none is passed will use default zone from the config                                                                                                                                         | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| organization-id                      | Organization ID to use. If none is passed the default organization ID will be used                                                                                                                              |                                                                                                                                                         |
 
 
 **Examples:**
@@ -1914,9 +1914,9 @@ scw instance server get-compatible-types <server-id ...> [arg=value ...]
 
 | Name       | Description                                                             | Argument Specifications                                                                                                                                                         |
 |------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| page-token |                                                                         |                                                                                                                                                                                 |
-| page-size  |                                                                         |                                                                                                                                                                                 |
-| server-id  |                                                                         | Required                                                                                                                                                                        |
+| page-token | Token for pagination                                                    |                                                                                                                                                                                 |
+| page-size  | Number of server types to return per page                               |                                                                                                                                                                                 |
+| server-id  | ID of the server                                                        | Required                                                                                                                                                                        |
 | zone       | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
@@ -2190,6 +2190,27 @@ Start a server in fr-par-1 zone with a given id
 scw instance server start 11111111-1111-1111-1111-111111111111 zone=fr-par-1
 ```
 
+
+
+
+### Start an Instance as Spot
+
+Spot instances are billed at a discount compared to regular instances. However, they can be interrupted
+at any time.
+
+**Usage:**
+
+```shell
+scw instance server start-spot <server-id ...> [arg=value ...]
+```
+
+
+**Arguments:**
+
+| Name      | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-----------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| server-id | ID of the server to start as spot instance                              | Required                                                                                                                                                                        |
+| zone      | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 
@@ -2500,15 +2521,15 @@ scw instance snapshot create [arg=value ...]
 
 **Arguments:**
 
-| Name           | Description                                                              | Argument Specifications                                                                                                                                 |
-|----------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| project-id     | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                         |
-| name           | Name of the snapshot                                                     | Default: `<generated>`                                                                                                                                  |
-| tags.{index}   | Tags associated with the snapshot                                        |                                                                                                                                                         |
-| base-volume-id | ID of the base volume                                                    |                                                                                                                                                         |
-| ~~volume-id~~  | ID of the base volume, please use base-volume-id instead                 | Deprecated                                                                                                                                              |
-| public         | Whether the snapshot should be public                                    |                                                                                                                                                         |
-| zone           | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name           | Description                                                              | Argument Specifications                                                                                                                                                         |
+|----------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| project-id     | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
+| name           | Name of the snapshot                                                     | Default: `<generated>`                                                                                                                                                          |
+| tags.{index}   | Tags associated with the snapshot                                        |                                                                                                                                                                                 |
+| base-volume-id | ID of the base volume                                                    |                                                                                                                                                                                 |
+| ~~volume-id~~  | ID of the base volume, please use base-volume-id instead                 | Deprecated                                                                                                                                                                      |
+| public         | Whether the snapshot should be public                                    |                                                                                                                                                                                 |
+| zone           | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2545,10 +2566,10 @@ scw instance snapshot delete <snapshot-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name        | Description                                                             | Argument Specifications                                                                                                                                 |
-|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| snapshot-id | ID of the snapshot to delete                                            | Required                                                                                                                                                |
-| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name        | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| snapshot-id | ID of the snapshot to delete                                            | Required                                                                                                                                                                        |
+| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2580,12 +2601,12 @@ scw instance snapshot export-to-object-storage <snapshot-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name        | Description                                                             | Argument Specifications                                                                                                                                 |
-|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| snapshot-id | ID of the snapshot to export                                            | Required                                                                                                                                                |
-| bucket      | Object Storage bucket name                                              |                                                                                                                                                         |
-| object-key  | Object key                                                              |                                                                                                                                                         |
-| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name        | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| snapshot-id | ID of the snapshot to export                                            | Required                                                                                                                                                                        |
+| bucket      | Object Storage bucket name                                              |                                                                                                                                                                                 |
+| object-key  | Object key                                                              |                                                                                                                                                                                 |
+| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2612,10 +2633,10 @@ scw instance snapshot get <snapshot-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name        | Description                                                             | Argument Specifications                                                                                                                                 |
-|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| snapshot-id | ID of the snapshot to retrieve                                          | Required                                                                                                                                                |
-| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name        | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| snapshot-id | ID of the snapshot to retrieve                                          | Required                                                                                                                                                                        |
+| zone        | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2647,16 +2668,16 @@ scw instance snapshot import-from-object-storage [arg=value ...]
 
 **Arguments:**
 
-| Name         | Description                                                              | Argument Specifications                                                                                                                                 |
-|--------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| project-id   | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                         |
-| name         | Name of the snapshot                                                     |                                                                                                                                                         |
-| tags.{index} | Tags associated with the snapshot                                        |                                                                                                                                                         |
-| bucket       | Object Storage bucket name                                               |                                                                                                                                                         |
-| object-key   | Object key                                                               |                                                                                                                                                         |
-| size         | Size of the imported snapshot in bytes                                   |                                                                                                                                                         |
-| volume-type  | Volume type of the snapshot                                              | Default: `l_ssd`<br />One of: `unknown_volume_type`, `l_ssd`                                                                                            |
-| zone         | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name         | Description                                                              | Argument Specifications                                                                                                                                                         |
+|--------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| project-id   | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
+| name         | Name of the snapshot                                                     |                                                                                                                                                                                 |
+| tags.{index} | Tags associated with the snapshot                                        |                                                                                                                                                                                 |
+| bucket       | Object Storage bucket name                                               |                                                                                                                                                                                 |
+| object-key   | Object key                                                               |                                                                                                                                                                                 |
+| size         | Size of the imported snapshot in bytes                                   |                                                                                                                                                                                 |
+| volume-type  | Volume type of the snapshot                                              | Default: `l_ssd`<br />One of: `unknown_volume_type`, `l_ssd`                                                                                                                    |
+| zone         | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2683,17 +2704,17 @@ scw instance snapshot list [arg=value ...]
 
 **Arguments:**
 
-| Name                 | Description                                                              | Argument Specifications                                                                                                                                 |
-|----------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| page-token           | Token for pagination                                                     |                                                                                                                                                         |
-| page-size            | Number of snapshots to return per page                                   |                                                                                                                                                         |
-| order-by             | Field to sort by                                                         | One of: `created_at_desc`, `created_at_asc`, `updated_at_desc`, `updated_at_asc`                                                                        |
-| project-id           | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                         |
-| snapshot-ids.{index} | Filter by specific snapshot IDs                                          |                                                                                                                                                         |
-| name                 | Filter by name                                                           |                                                                                                                                                         |
-| tags.{index}         | Filter by tags                                                           |                                                                                                                                                         |
-| base-volume-id       | Filter by base volume ID                                                 |                                                                                                                                                         |
-| zone                 | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name                 | Description                                                              | Argument Specifications                                                                                                                                                         |
+|----------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| page-token           | Token for pagination                                                     |                                                                                                                                                                                 |
+| page-size            | Number of snapshots to return per page                                   |                                                                                                                                                                                 |
+| order-by             | Field to sort by                                                         | One of: `created_at_desc`, `created_at_asc`, `updated_at_desc`, `updated_at_asc`                                                                                                |
+| project-id           | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
+| snapshot-ids.{index} | Filter by specific snapshot IDs                                          |                                                                                                                                                                                 |
+| name                 | Filter by name                                                           |                                                                                                                                                                                 |
+| tags.{index}         | Filter by tags                                                           |                                                                                                                                                                                 |
+| base-volume-id       | Filter by base volume ID                                                 |                                                                                                                                                                                 |
+| zone                 | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -2725,13 +2746,13 @@ scw instance snapshot update <snapshot-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name         | Description                                                             | Argument Specifications                                                                                                                                 |
-|--------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| snapshot-id  | ID of the snapshot to update                                            | Required                                                                                                                                                |
-| name         | New name for the snapshot                                               |                                                                                                                                                         |
-| tags.{index} | New tags for the snapshot                                               |                                                                                                                                                         |
-| public       | Whether the snapshot should be public                                   |                                                                                                                                                         |
-| zone         | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name         | Description                                                             | Argument Specifications                                                                                                                                                         |
+|--------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| snapshot-id  | ID of the snapshot to update                                            | Required                                                                                                                                                                        |
+| name         | New name for the snapshot                                               |                                                                                                                                                                                 |
+| tags.{index} | New tags for the snapshot                                               |                                                                                                                                                                                 |
+| public       | Whether the snapshot should be public                                   |                                                                                                                                                                                 |
+| zone         | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3395,15 +3416,15 @@ scw instance volume create [arg=value ...]
 
 **Arguments:**
 
-| Name             | Description                                                              | Argument Specifications                                                                                                                                 |
-|------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| project-id       | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                         |
-| name             | Volume name                                                              | Default: `<generated>`                                                                                                                                  |
-| tags.{index}     | Tags associated with the volume                                          |                                                                                                                                                         |
-| size             | Volume size in bytes                                                     |                                                                                                                                                         |
-| base-snapshot-id | ID of the base snapshot used for this volume                             |                                                                                                                                                         |
-| volume-type      | Type of the volume                                                       | One of: `unknown_volume_type`, `l_ssd`, `scratch`                                                                                                       |
-| zone             | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name             | Description                                                              | Argument Specifications                                                                                                                                                         |
+|------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| project-id       | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
+| name             | Volume name                                                              | Default: `<generated>`                                                                                                                                                          |
+| tags.{index}     | Tags associated with the volume                                          |                                                                                                                                                                                 |
+| size             | Volume size in bytes                                                     |                                                                                                                                                                                 |
+| base-snapshot-id | ID of the base snapshot used for this volume                             |                                                                                                                                                                                 |
+| volume-type      | Type of the volume                                                       | One of: `unknown_volume_type`, `l_ssd`, `scratch`                                                                                                                               |
+| zone             | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3435,10 +3456,10 @@ scw instance volume delete <volume-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name      | Description                                                             | Argument Specifications                                                                                                                                 |
-|-----------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| volume-id | ID of the volume to delete                                              | Required                                                                                                                                                |
-| zone      | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name      | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-----------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| volume-id | ID of the volume to delete                                              | Required                                                                                                                                                                        |
+| zone      | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3465,10 +3486,10 @@ scw instance volume get <volume-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name      | Description                                                             | Argument Specifications                                                                                                                                 |
-|-----------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| volume-id | ID of the volume to retrieve                                            | Required                                                                                                                                                |
-| zone      | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name      | Description                                                             | Argument Specifications                                                                                                                                                         |
+|-----------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| volume-id | ID of the volume to retrieve                                            | Required                                                                                                                                                                        |
+| zone      | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3495,17 +3516,17 @@ scw instance volume list [arg=value ...]
 
 **Arguments:**
 
-| Name               | Description                                                              | Argument Specifications                                                                                                                                 |
-|--------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| page-token         | Token for pagination                                                     |                                                                                                                                                         |
-| page-size          | Number of items to return per page                                       |                                                                                                                                                         |
-| order-by           | Field to order the results by                                            | One of: `created_at_desc`, `created_at_asc`, `updated_at_desc`, `updated_at_asc`                                                                        |
-| project-id         | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                         |
-| volume-ids.{index} | Filter by specific volume IDs                                            |                                                                                                                                                         |
-| name               | Filter by volume name                                                    |                                                                                                                                                         |
-| tags.{index}       | Filter by tags                                                           |                                                                                                                                                         |
-| volume-type        | Filter by volume type                                                    | One of: `unknown_volume_type`, `l_ssd`, `scratch`                                                                                                       |
-| zone               | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name               | Description                                                              | Argument Specifications                                                                                                                                                         |
+|--------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| page-token         | Token for pagination                                                     |                                                                                                                                                                                 |
+| page-size          | Number of items to return per page                                       |                                                                                                                                                                                 |
+| order-by           | Field to order the results by                                            | One of: `created_at_desc`, `created_at_asc`, `updated_at_desc`, `updated_at_asc`                                                                                                |
+| project-id         | Project ID to use. If none is passed the default project ID will be used |                                                                                                                                                                                 |
+| volume-ids.{index} | Filter by specific volume IDs                                            |                                                                                                                                                                                 |
+| name               | Filter by volume name                                                    |                                                                                                                                                                                 |
+| tags.{index}       | Filter by tags                                                           |                                                                                                                                                                                 |
+| volume-type        | Filter by volume type                                                    | One of: `unknown_volume_type`, `l_ssd`, `scratch`                                                                                                                               |
+| zone               | Zone to target. If none is passed will use default zone from the config  | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3537,13 +3558,13 @@ scw instance volume update <volume-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name         | Description                                                             | Argument Specifications                                                                                                                                 |
-|--------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| volume-id    | ID of the volume to update                                              | Required                                                                                                                                                |
-| name         | New name for the volume                                                 |                                                                                                                                                         |
-| tags.{index} | New tags for the volume                                                 |                                                                                                                                                         |
-| size         | New size for the volume                                                 |                                                                                                                                                         |
-| zone         | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name         | Description                                                             | Argument Specifications                                                                                                                                                         |
+|--------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| volume-id    | ID of the volume to update                                              | Required                                                                                                                                                                        |
+| name         | New name for the volume                                                 |                                                                                                                                                                                 |
+| tags.{index} | New tags for the volume                                                 |                                                                                                                                                                                 |
+| size         | New size for the volume                                                 |                                                                                                                                                                                 |
+| zone         | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**
@@ -3617,11 +3638,11 @@ scw instance volume-type list [arg=value ...]
 
 **Arguments:**
 
-| Name       | Description                                                             | Argument Specifications                                                                                                                                 |
-|------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| page-token | Token for pagination                                                    |                                                                                                                                                         |
-| page-size  | Number of items to return per page                                      |                                                                                                                                                         |
-| zone       | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1` |
+| Name       | Description                                                             | Argument Specifications                                                                                                                                                         |
+|------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| page-token | Token for pagination                                                    |                                                                                                                                                                                 |
+| page-size  | Number of items to return per page                                      |                                                                                                                                                                                 |
+| zone       | Zone to target. If none is passed will use default zone from the config | Default: `fr-par-1`<br />One of: `fr-par-1`, `fr-par-2`, `fr-par-3`, `nl-ams-1`, `nl-ams-2`, `nl-ams-3`, `pl-waw-1`, `pl-waw-2`, `pl-waw-3`, `it-mil-1`, `it-mil-2`, `it-mil-3` |
 
 
 **Examples:**

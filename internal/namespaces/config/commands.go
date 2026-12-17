@@ -6,14 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"reflect"
 	"sort"
 	"strings"
 
 	"github.com/fatih/color"
 	"github.com/scaleway/scaleway-cli/v2/core"
-	"github.com/scaleway/scaleway-cli/v2/internal/config"
+	"github.com/scaleway/scaleway-cli/v2/internal/editor"
 	"github.com/scaleway/scaleway-cli/v2/internal/interactive"
 	"github.com/scaleway/scaleway-cli/v2/internal/tabwriter"
 	"github.com/scaleway/scaleway-cli/v2/internal/terminal"
@@ -208,8 +207,9 @@ The only allowed attributes are access_key, secret_key, default_organization_id,
 				},
 			},
 			{
-				Name:  "secret-key",
-				Short: "A Scaleway secret key",
+				Name:      "secret-key",
+				Short:     "A Scaleway secret key",
+				Sensitive: true,
 				ValidateFunc: func(_ *core.ArgSpec, value any) error {
 					if !reflect.ValueOf(value).IsNil() &&
 						!validation.IsSecretKey(*value.(*string)) {
@@ -632,7 +632,9 @@ func configDestroyCommand() *core.Command {
 
 // configInfoCommand values from the scaleway config for the current profile
 func configInfoCommand() *core.Command {
-	type configInfoArgs struct{}
+	type configInfoArgs struct {
+		ShowSecret bool
+	}
 
 	return &core.Command{
 		Groups:               []string{"config"},
@@ -641,7 +643,14 @@ func configInfoCommand() *core.Command {
 		Resource:             "info",
 		AllowAnonymousClient: true,
 		ArgsType:             reflect.TypeFor[configInfoArgs](),
-		ArgSpecs:             core.ArgSpecs{},
+		ArgSpecs: core.ArgSpecs{
+			{
+				Name:     "show-secret",
+				Short:    `Reveal the secret key`,
+				Required: false,
+				Default:  core.DefaultValueSetter("false"),
+			},
+		},
 		Examples: []*core.Example{
 			{
 				Short: "Get the default config values",
@@ -658,7 +667,9 @@ func configInfoCommand() *core.Command {
 				Command: "scw config",
 			},
 		},
-		Run: func(ctx context.Context, _ any) (i any, e error) {
+		Run: func(ctx context.Context, argsI any) (i any, e error) {
+			args := argsI.(*configInfoArgs)
+
 			config, err := scw.LoadConfigFromPath(core.ExtractConfigPath(ctx))
 			if err != nil {
 				return nil, err
@@ -701,6 +712,12 @@ func configInfoCommand() *core.Command {
 				fmt.Println(terminal.Style(msg, color.FgRed))
 			}
 
+			if !args.ShowSecret {
+				if secretKey, ok := values["secret-key"].(*string); ok && secretKey != nil {
+					values["secret-key"] = new(redactSecretKey(*secretKey))
+				}
+			}
+
 			return struct {
 				ConfigPath  string
 				ProfileName string
@@ -711,6 +728,18 @@ func configInfoCommand() *core.Command {
 				Profile:     values,
 			}, nil
 		},
+	}
+}
+
+// redactSecretKey by replacing the end of the string with the 'x' character.
+func redactSecretKey(k string) string {
+	switch {
+	case len(k) == 0:
+		return ""
+	case len(k) > 8:
+		return k[0:8] + "-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+	default:
+		return "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 	}
 }
 
@@ -839,14 +868,7 @@ func configEditCommand() *core.Command {
 		Run: func(ctx context.Context, _ any) (i any, e error) {
 			configPath := core.ExtractConfigPath(ctx)
 
-			defaultEditor := config.GetDefaultEditor()
-			args := []string{configPath}
-
-			cmd := exec.Command(defaultEditor, args...)
-			cmd.Stdin = os.Stdin
-			cmd.Stdout = os.Stdout
-
-			err := cmd.Run()
+			err := editor.OpenFile(ctx, configPath)
 			if err != nil {
 				return nil, fmt.Errorf("failed to edit file %q: %w", configPath, err)
 			}

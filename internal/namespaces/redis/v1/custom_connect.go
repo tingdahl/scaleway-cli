@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"sync"
@@ -108,8 +107,6 @@ func (d *clusterConnectTemplateData) Endpoint() (*endpoint, error) {
 			Host: selected.IPs[0].String(),
 			Port: selected.Port,
 		}, nil
-
-		return
 	})
 
 	return d.endpoint, d.endpointErr
@@ -192,8 +189,9 @@ Available variables:
 				Default: core.DefaultValueSetter(defaultConnectTemplate),
 			},
 			{
-				Name:  "password",
-				Short: `Password to connect with. If not provided, the user is prompted for it. Exported to the connect command as the REDISCLI_AUTH environment variable`,
+				Name:      "password",
+				Short:     `Password to connect with. If not provided, the user is prompted for it. Exported to the connect command as the REDISCLI_AUTH environment variable`,
+				Sensitive: true,
 			},
 			core.ZoneArgSpec(),
 		},
@@ -246,7 +244,7 @@ Available variables:
 				return nil, err
 			}
 
-			cmd := exec.Command(cmdArgs[0], cmdArgs[1:]...) //nolint:gosec
+			cmd := connect.Command(cmdArgs[0], cmdArgs[1:]...)
 			// Drop any user REDISCLI_AUTH so the tool only sees this session's password.
 			connect.SetEnv(cmd, "REDISCLI_AUTH", password)
 
