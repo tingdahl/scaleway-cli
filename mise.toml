@@ -9,7 +9,7 @@ shell = "bash -c"
 
 [tools]
 devcontainer-cli = "0.89"
-go = "1.27.4"
+go = "1.27.5"
 "go:github.com/boumenot/gocover-cobertura" = "1.5"
 "go:github.com/go-delve/delve/cmd/dlv" = "1.27"
 "go:gotest.tools/gotestsum" = "1.13"
@@ -356,7 +356,7 @@ flag "--binary <binary>" {
 }
 flag "--limit <limit>" {
   help "maximum allowed size in bytes"
-  default "60000000"
+  default "40000000"
 }
 '''
 run = '''
@@ -468,7 +468,7 @@ depends = ["build:cli"]
 run = '''
 out=$(./scw version) || { echo "cli smoke test failed: ./scw version exited $?"; exit 1; }
 echo "$out"
-echo "$out" | grep -qE '^Version +2\.[0-9]+\.[0-9]+' || { echo "cli smoke test failed: unexpected version output"; exit 1; }
+echo "$out" | grep -qE '^\s*Version\s*2\.[0-9]+\.[0-9]+' || { echo "cli smoke test failed: unexpected version output"; exit 1; }
 '''
 
 [tasks.'check:lockfile']
