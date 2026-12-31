@@ -132,6 +132,8 @@ Available variables:
 {{.ClusterID}}, {{.Cluster}} (the cluster object, e.g. {{.Cluster.Name}}),
 {{.Region}}, {{.Organization}}, {{.Project}} and
 {{.Kubeconfig}} (path to the temporary kubeconfig file, removed when the command exits).
+API-returned values are not quoted automatically: wrap them with the shellquote
+function (e.g. {{shellquote .Cluster.Name}}) to keep each one a single argument.
 
 **Usage:**
 
@@ -169,7 +171,7 @@ scw k8s cluster connect 11111111-1111-1111-1111-111111111111 region=fr-par
 
 Connect to a cluster with an arbitrary tool via template
 ```shell
-scw k8s cluster connect 11111111-1111-1111-1111-111111111111 template="kubectl --kubeconfig {{.Kubeconfig}} get pods"
+scw k8s cluster connect 11111111-1111-1111-1111-111111111111 template="kubectl --kubeconfig {{shellquote .Kubeconfig}} get pods"
 ```
 
 
@@ -1485,21 +1487,21 @@ scw k8s pool update <pool-id ...> [arg=value ...]
 
 **Arguments:**
 
-| Name                           | Description                                                                                              | Argument Specifications                                               |
-|--------------------------------|----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| pool-id                        | ID of the pool to update                                                                                 | Required                                                              |
-| autoscaling                    | New value for the pool autoscaling enablement                                                            |                                                                       |
-| size                           | New desired pool size                                                                                    |                                                                       |
-| min-size                       | New minimum size for the pool                                                                            |                                                                       |
-| max-size                       | New maximum size for the pool                                                                            |                                                                       |
-| autohealing                    | New value for the pool autohealing enablement                                                            |                                                                       |
-| tags.{index}                   | New tags associated with the pool                                                                        |                                                                       |
-| kubelet-args.{key}             | New Kubelet arguments to be used by this pool. Note that this feature is experimental                    |                                                                       |
-| upgrade-policy.max-unavailable | New maximum number of nodes that can be `upgrading` at the same time                                     |                                                                       |
-| upgrade-policy.max-surge       | New maximum number of nodes to be created during the upgrade                                             |                                                                       |
-| security-group-id              | Security group ID in which all the nodes of the pool will be moved                                       |                                                                       |
-| max-termination-grace-period   | New maximum amount of time in seconds before the API forces the drain and deletion of a `deleting` node. |                                                                       |
-| region                         | Region to target. If none is passed will use default region from the config                              | Default: `fr-par`<br />One of: `fr-par`, `nl-ams`, `pl-waw`, `it-mil` |
+| Name                           | Description                                                                                                                                                            | Argument Specifications                                               |
+|--------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| pool-id                        | ID of the pool to update                                                                                                                                               | Required                                                              |
+| autoscaling                    | New value for the pool autoscaling enablement                                                                                                                          |                                                                       |
+| size                           | New desired pool size                                                                                                                                                  |                                                                       |
+| min-size                       | New minimum size for the pool                                                                                                                                          |                                                                       |
+| max-size                       | New maximum size for the pool                                                                                                                                          |                                                                       |
+| autohealing                    | New value for the pool autohealing enablement                                                                                                                          |                                                                       |
+| tags.{index}                   | New tags associated with the pool                                                                                                                                      |                                                                       |
+| kubelet-args.{key}             | New Kubelet arguments to be used by this pool. Note that this feature is experimental                                                                                  |                                                                       |
+| upgrade-policy.max-unavailable | The maximum number of nodes that can be `upgrading` at the same time                                                                                                   |                                                                       |
+| upgrade-policy.max-surge       | The maximum number of nodes to be created during the upgrade, e.g. the pool will scale up to reach `size`+`max_surge` before downscaling to `size` after node upgrades |                                                                       |
+| security-group-id              | Security group ID in which all the nodes of the pool will be moved                                                                                                     |                                                                       |
+| max-termination-grace-period   | New maximum amount of time in seconds before the API forces the drain and deletion of a `deleting` node.                                                               |                                                                       |
+| region                         | Region to target. If none is passed will use default region from the config                                                                                            | Default: `fr-par`<br />One of: `fr-par`, `nl-ams`, `pl-waw`, `it-mil` |
 
 
 **Examples:**
